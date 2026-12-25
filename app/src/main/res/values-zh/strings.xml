@@ -212,6 +212,7 @@
     <string name="general_startup_navigation">启动与导航</string>
     <string name="general_restore_last_tab">启动时继续上次页面</string>
     <string name="general_restore_last_tab_description">启动后回到最近使用的主标签页。</string>
+    <string name="general_library_default_page">媒体库默认页</string>
     <string name="general_default_tab">默认启动页面</string>
     <string name="general_music_links">网易云音乐链接</string>
     <string name="general_open_links_by_default">默认打开链接</string>

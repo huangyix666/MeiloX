@@ -212,6 +212,7 @@
     <string name="general_startup_navigation">啟動與導覽</string>
     <string name="general_restore_last_tab">啟動時繼續上次頁面</string>
     <string name="general_restore_last_tab_description">啟動後回到最近使用的主標籤頁。</string>
+    <string name="general_library_default_page">媒體庫預設頁面</string>
     <string name="general_default_tab">預設啟動頁面</string>
     <string name="general_music_links">網易雲音樂連結</string>
     <string name="general_open_links_by_default">預設開啟連結</string>

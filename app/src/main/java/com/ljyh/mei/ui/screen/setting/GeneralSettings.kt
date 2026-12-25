@@ -20,7 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.ljyh.mei.R
+import com.ljyh.mei.constants.DefaultTabKey
 import com.ljyh.mei.constants.RecognizeClipboardLinksKey
+import com.ljyh.mei.constants.RestoreLastTabKey
+import com.ljyh.mei.ui.local.LocalAppPreferences
+import com.ljyh.mei.ui.navigation.availableNavigationTabs
+import com.ljyh.mei.ui.screen.Index
 import com.ljyh.mei.ui.screen.Screen
 import com.ljyh.mei.ui.navigation.MeiloXPinnedListPage
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
@@ -29,6 +34,7 @@ import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.local.LocalPlayerAwareWindowInsets
+import com.ljyh.mei.utils.rememberEnumPreference
 import com.ljyh.mei.utils.rememberPreference
 import com.ljyh.mei.utils.setClipboard
 import com.ljyh.mei.data.network.NeteaseSessionType
@@ -44,6 +50,10 @@ fun GeneralSettings() {
     val navController = LocalNavController.current
     val context = LocalContext.current
     val insets = LocalPlayerAwareWindowInsets.current.asPaddingValues()
+    val (restoreLastTab, setRestoreLastTab) = rememberPreference(RestoreLastTabKey, false)
+    val (defaultTab, setDefaultTab) = rememberEnumPreference(DefaultTabKey, Index.Home)
+    val startupTabs = availableNavigationTabs(LocalAppPreferences.current).filter { it != Index.Settings }
+    val displayedTab = defaultTab.takeIf { it in startupTabs } ?: Index.Home
     val (recognizeClipboard, setRecognizeClipboard) = rememberPreference(RecognizeClipboardLinksKey, false)
     val profileViewModel: com.ljyh.mei.ui.screen.source.SourceProfileViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(LocalActivity.current as ComponentActivity)
     val profile by profileViewModel.state.collectAsState()
@@ -90,6 +100,30 @@ fun GeneralSettings() {
                     systemName = "server.rack",
                     onClick = { Screen.LocalMcpSettings.navigate(navController) },
                 )
+            }
+        }
+        item {
+            SettingsGroup(stringResource(R.string.general_startup_navigation)) {
+                GeneralToggle(
+                    R.string.general_restore_last_tab,
+                    R.string.general_restore_last_tab_description,
+                    "clock",
+                    restoreLastTab,
+                    setRestoreLastTab,
+                )
+                if (!restoreLastTab) {
+                    SettingsChoice(
+                        R.string.general_default_tab,
+                        "house.fill",
+                        displayedTab,
+                        startupTabs,
+                        { stringResource(it.labelRes) },
+                        setDefaultTab,
+                    )
+                    if (displayedTab == Index.Library) {
+                        LibraryDefaultPageChoice(R.string.general_library_default_page)
+                    }
+                }
             }
         }
         item {

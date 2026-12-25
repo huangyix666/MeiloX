@@ -83,31 +83,11 @@ import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.launch
 
 @Composable
-fun AppearanceSettings() {
-    val navController = LocalNavController.current
-    val insets = LocalPlayerAwareWindowInsets.current.asPaddingValues()
-    val (appearance, setAppearance) = rememberEnumPreference(AppAppearanceKey, AppAppearance.System)
-    val (themeColorMode, setThemeColorMode) = rememberEnumPreference(ThemeColorModeKey, ThemeColorMode.Default)
-    val customAccent = LocalAppPreferences.current?.get(AccentColorKey)
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val (colorfulDetailBackgrounds, setColorfulDetailBackgrounds) =
-        rememberPreference(ColorfulDetailBackgroundsKey, true)
-    val (letterSpacing, setLetterSpacing) = rememberPreference(InterfaceLetterSpacingKey, DefaultInterfaceLetterSpacing)
-    var showColorPicker by remember { mutableStateOf(false) }
-    val (playlistStyle, setPlaylistStyle) = rememberEnumPreference(PlaylistCoverStyleKey, PlaylistCoverStyle.Combination)
-    val (playlistHeader, setPlaylistHeader) = rememberPreference(PlaylistTrackTableHeaderKey, false)
-    val (libraryStyle, setLibraryStyle) = rememberEnumPreference(LibraryStyleKey, LibraryStyle.Default)
+internal fun LibraryDefaultPageChoice(
+    titleRes: Int,
+    libraryStyle: LibraryStyle = rememberEnumPreference(LibraryStyleKey, LibraryStyle.Default).value,
+) {
     val (libraryDefaultPage, setLibraryDefaultPage) = rememberPreference(LibraryDefaultPageKey, "")
-    val (mergeNavigationSearch, setMergeNavigationSearch) = rememberPreference(MergeNavigationSearchKey, false)
-    val (keepBottomBarExpanded, setKeepBottomBarExpanded) = rememberPreference(KeepBottomBarExpandedKey, false)
-    val (horizontalSafeAreaEnabled, setHorizontalSafeAreaEnabled) =
-        rememberPreference(HorizontalSafeAreaEnabledKey, true)
-    val (bottomFloatingExtraSpacing, setBottomFloatingExtraSpacing) =
-        rememberPreference(BottomFloatingContentExtraSpacingKey, DefaultBottomFloatingContentExtraSpacing)
-    val shaderEffectsSupported = isRuntimeShaderSupported()
-    val (predictiveBackAnimation, setPredictiveBackAnimation) =
-        rememberPreference(PredictiveBackAnimationEnabledKey, true)
     val podcastsEnabled by rememberPreference(PodcastsEnabledKey, true)
     val downloadsEnabled by rememberPreference(DownloadsEnabledKey, true)
     val cloudMusicEnabled by rememberPreference(CloudMusicEnabledKey, true)
@@ -126,6 +106,44 @@ fun AppearanceSettings() {
         libraryDefaultPage in libraryDefaultPages -> libraryDefaultPage
         else -> ""
     }
+    SettingsChoice(
+        titleRes,
+        "music.note.list",
+        displayedLibraryDefaultPage,
+        listOf("") + libraryDefaultPages,
+        { value ->
+            LibraryPage.entries.firstOrNull { it.name == value }?.let { stringResource(it.titleRes) }
+                ?: stringResource(R.string.appearance_accent_default)
+        },
+        setLibraryDefaultPage,
+    )
+}
+
+@Composable
+fun AppearanceSettings() {
+    val navController = LocalNavController.current
+    val insets = LocalPlayerAwareWindowInsets.current.asPaddingValues()
+    val (appearance, setAppearance) = rememberEnumPreference(AppAppearanceKey, AppAppearance.System)
+    val (themeColorMode, setThemeColorMode) = rememberEnumPreference(ThemeColorModeKey, ThemeColorMode.Default)
+    val customAccent = LocalAppPreferences.current?.get(AccentColorKey)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val (colorfulDetailBackgrounds, setColorfulDetailBackgrounds) =
+        rememberPreference(ColorfulDetailBackgroundsKey, true)
+    val (letterSpacing, setLetterSpacing) = rememberPreference(InterfaceLetterSpacingKey, DefaultInterfaceLetterSpacing)
+    var showColorPicker by remember { mutableStateOf(false) }
+    val (playlistStyle, setPlaylistStyle) = rememberEnumPreference(PlaylistCoverStyleKey, PlaylistCoverStyle.Combination)
+    val (playlistHeader, setPlaylistHeader) = rememberPreference(PlaylistTrackTableHeaderKey, false)
+    val (libraryStyle, setLibraryStyle) = rememberEnumPreference(LibraryStyleKey, LibraryStyle.Default)
+    val (mergeNavigationSearch, setMergeNavigationSearch) = rememberPreference(MergeNavigationSearchKey, false)
+    val (keepBottomBarExpanded, setKeepBottomBarExpanded) = rememberPreference(KeepBottomBarExpandedKey, false)
+    val (horizontalSafeAreaEnabled, setHorizontalSafeAreaEnabled) =
+        rememberPreference(HorizontalSafeAreaEnabledKey, true)
+    val (bottomFloatingExtraSpacing, setBottomFloatingExtraSpacing) =
+        rememberPreference(BottomFloatingContentExtraSpacingKey, DefaultBottomFloatingContentExtraSpacing)
+    val shaderEffectsSupported = isRuntimeShaderSupported()
+    val (predictiveBackAnimation, setPredictiveBackAnimation) =
+        rememberPreference(PredictiveBackAnimationEnabledKey, true)
     val (keepScreenOn, setKeepScreenOn) = rememberPreference(PlayerKeepScreenOnKey, false)
     val (originalCover, setOriginalCover) = rememberPreference(OriginalCoverKey, false)
     val (progressStyle, setProgressStyle) = rememberEnumPreference(ProgressBarStyleKey, ProgressBarStyle.LINEAR)
@@ -237,17 +255,7 @@ fun AppearanceSettings() {
                     { if (it == LibraryStyle.AppleMusic) "Apple Music" else stringResource(R.string.appearance_accent_default) },
                     setLibraryStyle,
                 )
-                SettingsChoice(
-                    R.string.appearance_library_default_page,
-                    "music.note.list",
-                    displayedLibraryDefaultPage,
-                    listOf("") + libraryDefaultPages,
-                    { value ->
-                        LibraryPage.entries.firstOrNull { it.name == value }?.let { stringResource(it.titleRes) }
-                            ?: stringResource(R.string.appearance_accent_default)
-                    },
-                    setLibraryDefaultPage,
-                )
+                LibraryDefaultPageChoice(R.string.appearance_library_default_page, libraryStyle)
             }
         }
         item {

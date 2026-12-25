@@ -196,16 +196,8 @@ import com.ljyh.mei.constants.ThemeColorModeKey
 import com.ljyh.mei.constants.AccentColorKey
 import com.ljyh.mei.constants.DefaultAccentColorArgb
 import com.ljyh.mei.constants.PodcastsEnabledKey
-import com.ljyh.mei.constants.DownloadsEnabledKey
-import com.ljyh.mei.constants.CloudMusicEnabledKey
-import com.ljyh.mei.constants.ListeningHistoryEnabledKey
-import com.ljyh.mei.constants.FindMusicTabEnabledKey
-import com.ljyh.mei.constants.LibraryTabEnabledKey
-import com.ljyh.mei.constants.PodcastsTabEnabledKey
-import com.ljyh.mei.constants.DownloadsTabEnabledKey
-import com.ljyh.mei.constants.CloudMusicTabEnabledKey
-import com.ljyh.mei.constants.ListeningHistoryTabEnabledKey
-import com.ljyh.mei.constants.NavigationTabOrderKey
+import com.ljyh.mei.ui.navigation.availableNavigationTabs
+import com.ljyh.mei.ui.navigation.startupTab
 import com.ljyh.mei.constants.KeepBottomBarExpandedKey
 import com.ljyh.mei.constants.MergeNavigationSearchKey
 import com.ljyh.mei.constants.HorizontalSafeAreaEnabledKey
@@ -458,12 +450,20 @@ class MainActivity : ComponentActivity() {
     @androidx.annotation.OptIn(UnstableApi::class)
     @OptIn(ExperimentalMaterial3Api::class)
     private fun initializeContent(initialPreferences: Preferences) {
+        val launchRoute = startupTab(initialPreferences).route
         val initialHdrOutput = initialPreferences.glassHdrOutputEnabled()
         setContent {
             val context = this@MainActivity
             val lifecycleOwner = LocalLifecycleOwner.current
-            val backStack = rememberNavBackStack(MeiRoute(Screen.Home.route))
-            val selectedTab = rememberSaveable { mutableStateOf(Screen.Home.route) }
+            // Keep Home in the stack for the normal back gesture from a non-home tab.
+            val initialStack = remember {
+                buildList {
+                    add(MeiRoute(Screen.Home.route))
+                    if (launchRoute != Screen.Home.route) add(MeiRoute(launchRoute, tab = launchRoute))
+                }.toTypedArray()
+            }
+            val backStack = rememberNavBackStack(*initialStack)
+            val selectedTab = rememberSaveable { mutableStateOf(launchRoute) }
             val searchReturnTab = rememberSaveable { mutableStateOf(Screen.Home.route) }
             val pageHeaders = rememberSaveable(saver = MeiloXPageHeaders.Saver) { MeiloXPageHeaders() }
             val entryViewModelOwners = remember { mutableMapOf<String, MeiNavEntryViewModelStoreOwner>() }
@@ -496,14 +496,12 @@ class MainActivity : ComponentActivity() {
             }
             var focusSearchOnEntry by remember { mutableStateOf(false) }
             val appAppearance by rememberEnumPreference(AppAppearanceKey, AppAppearance.System)
-            val setLastSelectedTab: (String) -> Unit = remember(context) {
-                { tabName ->
-                    lifecycleScope.launch {
-                        context.dataStore.edit { prefs ->
-                            if (prefs[LastSelectedTabKey] != tabName) {
-                                prefs[LastSelectedTabKey] = tabName
-                            }
-                        }
+            LaunchedEffect(navController) {
+                snapshotFlow { navController.selectedTab }.collect { route ->
+                    val tab = Index.entries.firstOrNull { it.route == route } ?: return@collect
+                    if (tab == Index.Settings || tab == Index.Search) return@collect
+                    context.dataStore.edit { prefs ->
+                        if (prefs[LastSelectedTabKey] != tab.name) prefs[LastSelectedTabKey] = tab.name
                     }
                 }
             }
@@ -563,18 +561,7 @@ class MainActivity : ComponentActivity() {
             val predictiveBackAnimationEnabled =
                 navigationPreferences?.get(PredictiveBackAnimationEnabledKey) ?: true
             val podcastsEnabled = navigationPreferences?.get(PodcastsEnabledKey) ?: true
-            val downloadsEnabled = navigationPreferences?.get(DownloadsEnabledKey) ?: true
-            val cloudMusicEnabled = navigationPreferences?.get(CloudMusicEnabledKey) ?: true
-            val listeningHistoryEnabled = navigationPreferences?.get(ListeningHistoryEnabledKey) ?: true
-            val findMusicTabEnabled = navigationPreferences?.get(FindMusicTabEnabledKey) ?: true
-            val libraryTabEnabled = navigationPreferences?.get(LibraryTabEnabledKey) ?: true
-            val podcastsTabEnabled = navigationPreferences?.get(PodcastsTabEnabledKey) ?: false
-            val downloadsTabEnabled = navigationPreferences?.get(DownloadsTabEnabledKey) ?: false
-            val cloudMusicTabEnabled = navigationPreferences?.get(CloudMusicTabEnabledKey) ?: false
-            val listeningHistoryTabEnabled = navigationPreferences?.get(ListeningHistoryTabEnabledKey) ?: false
             val keepScreenOnInPlayer by rememberPreference(PlayerKeepScreenOnKey, false)
-            val navigationTabOrder = navigationPreferences?.get(NavigationTabOrderKey)
-                ?: Index.DefaultOrder.joinToString(",", transform = Index::name)
             var playerConnection by remember { mutableStateOf<PlayerConnection?>(null) }
             var playbackRestoreFinished by remember { mutableStateOf(false) }
             var hasHadPlayback by remember { mutableStateOf(false) }
@@ -889,49 +876,9 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    val navigationItems = remember(
-                        podcastsEnabled,
-                        downloadsEnabled,
-                        cloudMusicEnabled,
-                        listeningHistoryEnabled,
-                        findMusicTabEnabled,
-                        libraryTabEnabled,
-                        podcastsTabEnabled,
-                        downloadsTabEnabled,
-                        cloudMusicTabEnabled,
-                        listeningHistoryTabEnabled,
-                        navigationTabOrder,
-                    ) {
-                        val available = buildList {
-                            add(Index.Home)
-                            if (findMusicTabEnabled) add(Index.FindMusic)
-                            if (podcastsEnabled && podcastsTabEnabled) add(Index.Podcasts)
-                            if (libraryTabEnabled) add(Index.Library)
-                            if (downloadsEnabled && downloadsTabEnabled) add(Index.Downloads)
-                            if (cloudMusicEnabled && cloudMusicTabEnabled) add(Index.Cloud)
-                            if (listeningHistoryEnabled && listeningHistoryTabEnabled) add(Index.History)
-                            add(Index.Settings)
-                        }
-                        val ordered = navigationTabOrder.split(',')
-                            .mapNotNull { name -> Index.entries.firstOrNull { it.name == name } }
-                            .filter { it in available }
-                            .distinct()
-                            .toMutableList()
-                        available.forEach { item ->
-                            if (item !in ordered) {
-                                val settingsIndex = ordered.indexOf(Index.Settings)
-                                if (settingsIndex >= 0 && item != Index.Settings) ordered.add(settingsIndex, item)
-                                else ordered.add(item)
-                            }
-                        }
-                        ordered.remove(Index.Home)
-                        ordered.add(0, Index.Home)
-                        ordered.remove(Index.Settings)
-                        ordered.add(Index.Settings)
-                        ordered
+                    val navigationItems = remember(navigationPreferences) {
+                        availableNavigationTabs(navigationPreferences)
                     }
-
-
                     val currentNavigationItems = rememberUpdatedState(navigationItems)
                     val shouldAllowNavigationBar = allowsBottomNavigation(currentRoute)
                     val showsBottomNavigation = shouldAllowNavigationBar && !topBarMode &&
@@ -1246,7 +1193,6 @@ class MainActivity : ComponentActivity() {
                     }
                     val selectNavigationItem: (Index) -> Unit = { screen ->
                         focusManager.clearFocus()
-                        setLastSelectedTab(screen.name)
                         navController.navigateTopLevel(screen.route)
                     }
                     LaunchedEffect(widgetDestination, playerConnection, playerVisibilitySynchronized, playerBottomSheetState) {
@@ -1485,7 +1431,6 @@ class MainActivity : ComponentActivity() {
                                                 onClick = {
                                                     focusManager.clearFocus()
                                                     val tab = if (Index.Library in navigationItems) Index.Library else Index.Home
-                                                    setLastSelectedTab(tab.name)
                                                     navController.selectTabPage(tab.route, "${Screen.LibraryCategory.route}/${page.name}")
                                                 },
                                             )

@@ -212,6 +212,7 @@
     <string name="general_startup_navigation">Startup and Navigation</string>
     <string name="general_restore_last_tab">Continue on the last tab</string>
     <string name="general_restore_last_tab_description">Returns to the most recently used main tab after launch.</string>
+    <string name="general_library_default_page">Library default page</string>
     <string name="general_default_tab">Default launch tab</string>
     <string name="general_music_links">NetEase Music Links</string>
     <string name="general_open_links_by_default">Open links by default</string>

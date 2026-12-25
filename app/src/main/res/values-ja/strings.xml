@@ -212,6 +212,7 @@
   <string name="general_startup_navigation">起動とナビゲーション</string>
   <string name="general_restore_last_tab">最後のタブから続行</string>
   <string name="general_restore_last_tab_description">起動後、最後に使用したメインタブに戻ります。</string>
+  <string name="general_library_default_page">ライブラリのデフォルトページ</string>
   <string name="general_default_tab">起動時のデフォルトタブ</string>
   <string name="general_music_links">NetEase Music のリンク</string>
   <string name="general_open_links_by_default">リンクをデフォルトで開く</string>
